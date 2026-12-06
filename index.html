@@ -40,9 +40,29 @@ var MIN_WORDS=10,LS=10,GOAL=10,MAXHP=10,SPAWN=2.8,RSPEED=[0.06,0.08],ASPEED=1.6,
 var BORDERS=["#3cb4ff","#ff8c1a","#ff6fb5","#ffe14d","#111111"];
 var GRASS="#7fdb5a",DARKG="#1f5c0a",TXT="#222";
 function norm(s){return s.trim().normalize("NFC").toLowerCase();}
-function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
-function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+var PRE="";
+function ld(k,d){try{var v=localStorage.getItem(PRE+k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function sv(k,v){try{localStorage.setItem(PRE+k,JSON.stringify(v));}catch(e){}}
+function gl(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function gs(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+var user=gl("bw_session","");
+if(user)PRE="u:"+user+":";
 var words=ld("bw_words",[]),done=ld("bw_done",[]),guessed={},G=null,raf=0;
+function setUser(name){user=name;PRE=name?"u:"+name+":":"";gs("bw_session",name);
+words=ld("bw_words",[]);done=ld("bw_done",[]);inv=ld("bw_seeds",{});plots=ld("bw_garden",[]);guessed={};}
+function accBox(msg){var s='<div style="background:#3cb4ff;color:#222;border-radius:12px;padding:12px;margin-bottom:6px">';
+if(user)s+='<b>👤 '+esc(user)+'</b><button id="lo" class="sm" style="float:right">Log out</button><div style="clear:both"></div>';
+else s+='<b>Account</b><input id="an" placeholder="Name" autocapitalize="none" style="margin-top:6px"><input id="ap" type="password" placeholder="Password"><div style="display:flex;gap:8px"><button id="ac" class="gold" style="margin:0">Create account</button><button id="al" style="margin:0">Log in</button></div>';
+return s+'<div class="msg">'+(msg||'')+'</div></div>';}
+function accWire(){var g=function(i){return document.getElementById(i);};
+if(g("lo"))g("lo").onclick=function(){setUser("");menu();};
+if(g("ac"))g("ac").onclick=function(){var n=g("an").value.trim().toLowerCase(),p=g("ap").value,a=gl("bw_accounts",{});
+if(!n||!p)return menu("Enter a name and a password");
+if(a[n])return menu("That name is already taken");
+a[n]={p:p};gs("bw_accounts",a);setUser(n);menu();};
+if(g("al"))g("al").onclick=function(){var n=g("an").value.trim().toLowerCase(),a=gl("bw_accounts",{});
+if(!a[n]||a[n].p!==g("ap").value)return menu("Wrong name or password");
+setUser(n);menu();};}
 var app=document.getElementById("app");
 var inv=ld("bw_seeds",{}),plots=ld("bw_garden",[]),gt=0,gsel="#e53935";
 var SEEDS=[["#e53935","Red",5,"f"],["#ffe14d","Yellow",5,"f"],["#0b5d1e","Green",5,"f"],["#2f7bff","Blue",5,"f"],["carrot","Carrot",1,"c"],["#ff8c1a","Carrot seed",5,"c"],["#c45a00","Pumpkin seed",5,"p"]],COLS=5,ROWS=12,COST=5,STAGES=[0,300,1800,7200];
@@ -93,13 +113,13 @@ var s=SEEDS.filter(function(x){return x[0]===gsel;})[0];
 if((inv[gsel]||0)<s[2]){gm.textContent="Not enough: you need "+s[2]+" of "+s[1]+".";return;}
 inv[gsel]-=s[2];plots.push({i:i,k:s[3],c:s[3]==="f"?gsel:"",t:gsel==="carrot"?Date.now()-STAGES[3]*1000:Date.now()});sv("bw_seeds",inv);sv("bw_garden",plots);gm.textContent=gsel==="carrot"?"Planted a fully grown carrot!":"Planted!";upd();};});
 upd();gt=setInterval(upd,10000);}
-function menu(){var n=words.length;
-scr('<h1>Bunny<br>Words</h1><p class="sub">Save the garden by typing translations!</p>'+
+function menu(m){m=typeof m==="string"?m:"";var n=words.length;
+scr(accBox(m)+'<h1 style="margin-top:14px">Bunny<br>Words</h1><p class="sub">Save the garden by typing translations!</p>'+
 '<button id="b1" '+(n<MIN_WORDS?'disabled':'')+'>Infinite Mode</button>'+
 '<button id="b2" '+(n<LS?'disabled':'')+'>Level Mode</button>'+
 '<button id="b3">Add Words ('+n+')</button>'+'<button id="b4">Garden</button>'+
 (n<LS?'<p class="msg">Infinite Mode needs '+MIN_WORDS+' words, Level Mode needs '+LS+' (you have '+n+').</p>':''));
-b1.onclick=startInf;b2.onclick=levels;b3.onclick=addScr;b4.onclick=gardenScr;}
+b1.onclick=startInf;b2.onclick=levels;b3.onclick=function(){addScr();};b4.onclick=gardenScr;accWire();}
 
 function levels(){var n=nLevels(),h='<div class="bar"><button class="sm" id="bk">‹ Back</button><span>Levels</span></div>';
 if(!n)h+='<p class="msg">Level Mode needs at least '+LS+' words.</p>';
